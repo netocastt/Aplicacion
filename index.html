@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Herbolario</title>
+<style>
+:root{--accent:#2f7a3e;--muted:#6b7280;--card:#fff}
+*{box-sizing:border-box}
+body{font-family:Inter,Arial,system-ui; margin:0; background:#f3fbf3; color:#0b1220}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:linear-gradient(90deg,#f7fbf7,#eef7ee)}
+.brand{font-weight:800;color:var(--accent);font-size:20px}
+nav{display:flex;gap:10px}
+.nav-btn{background:var(--card);padding:8px 12px;border-radius:10px;border:1px solid #e6f0ea;cursor:pointer}
+.wrap{display:flex;gap:16px;padding:18px}
+.sidebar{width:260px;background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.04);height:calc(100vh - 100px);overflow:auto}
+.content{flex:1}
+.card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,0.04)}
+.plant-image{width:320px;height:220px;background-size:cover;background-position:center;border-radius:10px}
+.dropdown{position:relative;display:inline-block}
+.dropdown-content{display:none;position:absolute;background:white;min-width:220px;border:1px solid #e7f1e7;border-radius:8px;padding:8px;z-index:50;max-height:300px;overflow:auto}
+.dropdown.open .dropdown-content{display:block}
+.menu-item{padding:8px;border-radius:6px;cursor:pointer}
+.menu-item:hover{background:#f1f6f1}
+.modal{position:fixed;inset:0;background:rgba(6,10,8,0.45);display:flex;align-items:center;justify-content:center;z-index:300}
+.modal-card{width:520px;background:var(--card);padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.12)}
+.hidden{display:none}
+input,select,button,textarea{padding:10px;border-radius:8px;border:1px solid #e6e6e6;width:100%}
+button.btn{background:var(--accent);color:#fff;border:none;cursor:pointer;padding:10px;border-radius:8px}
+.small{font-size:13px;color:var(--muted)}
+.list-inline{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:900px){.sidebar{display:none}.plant-image{width:100%;height:160px}}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">Herbolario</div>
+    <nav>
+      <div class="dropdown" id="plantsDropdown"><button class="nav-btn" onclick="toggleDropdown('plantsDropdown')">Plantas ▾</button>
+        <div class="dropdown-content" id="plantsMenu"></div>
+      </div>
+      <div class="dropdown" id="categoriesDropdown"><button class="nav-btn" onclick="toggleDropdown('categoriesDropdown')">Categorías ▾</button>
+        <div class="dropdown-content" id="categoriesMenu"></div>
+      </div>
+      <div class="dropdown" id="containersDropdown"><button class="nav-btn" onclick="toggleDropdown('containersDropdown')">Contenedores ▾</button>
+        <div class="dropdown-content" id="containersMenu"></div>
+      </div>
+      <button class="nav-btn" id="openAuth" onclick="openAuth()">Iniciar / Registrar</button>
+    </nav>
+  </header>
+
+  <div class="wrap">
+    <aside class="sidebar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#5bb36b);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700" id="avatarTxt">U</div>
+        <div>
+          <div id="profileName">Invitado</div>
+          <div class="small" id="profileRole">Sin sesión</div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px">
+        <div class="small">Tus plantas</div>
+        <select id="sidebarPlants"></select>
+      </div>
+
+      <div style="margin-top:18px">
+        <div class="small">Mantenimiento</div>
+        <div id="maintenanceList" style="margin-top:8px"></div>
+      </div>
+
+      <div style="margin-top:18px">
+        <div class="small">Bitácora</div>
+        <div id="bitacora" style="margin-top:8px;max-height:250px;overflow:auto"></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div class="card" id="mainCard">
+        <div style="display:flex;gap:18px;align-items:flex-start">
+          <div class="plant-image" id="plantImage" style="background-image:url('');"></div>
+          <div style="flex:1">
+            <h2 id="plantTitle">Bienvenido al Herbolario</h2>
+            <div class="small">Selecciona una planta desde el menú de «Plantas» o desde la barra lateral.</div>
+            <div class="card" id="plantDescription" style="margin-top:12px">Aquí aparecerá la información de la planta seleccionada.</div>
+            <div class="card" id="plantProperties" style="margin-top:12px"></div>
+            <div class="card" id="plantCare" style="margin-top:12px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="card">
+        <h3>Registro rápido del día</h3>
+        <div style="display:flex;gap:10px;align-items:flex-start;margin-top:10px">
+          <select id="logPlant"><option value="">-- elegir planta --</option></select>
+          <div style="flex:1">
+            <label><input type="checkbox" value="Riego"> Riego</label>
+            <label><input type="checkbox" value="Limpieza"> Limpieza</label>
+            <label><input type="checkbox" value="Poda"> Poda</label>
+            <label><input type="checkbox" value="Transplante"> Trasplante</label>
+            <label><input type="checkbox" value="Fertilización"> Fertilización</label>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button class="btn" onclick="saveLog()">Guardar en bitácora</button>
+          <button onclick="clearChecklist()" class="nav-btn">Limpiar</button>
+        </div>
+      </div>
+      <div style="height:14px"></div>
+
+<div class="card">
+  <h3>Elaboración Natural</h3>
+  <div class="small">Selecciona una preparación para ver ingredientes y pasos.</div>
+
+  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+    <button class="nav-btn" onclick="showRecipe('jabon')">🧼 Jabón artesanal</button>
+    <button class="nav-btn" onclick="showRecipe('infusion')">🍵 Infusión</button>
+    <button class="nav-btn" onclick="showRecipe('te')">🌿 Té medicinal</button>
+  </div>
+
+  <div id="recipeContent" class="card" style="margin-top:12px">
+    Aquí aparecerá la información de la preparación seleccionada.
+  </div>
+</div>
+    </main>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card">
+      <h3 id="modalTitle">Iniciar sesión</h3>
+
+      <div id="loginView">
+        <input id="loginEmail" placeholder="Correo electrónico">
+        <input id="loginPassword" type="password" placeholder="Contraseña">
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button class="nav-btn" onclick="showRegister()">Registrar</button>
+          <button class="btn" onclick="doLogin()">Iniciar sesión</button>
+        </div>
+      </div>
+
+      <div id="registerView" class="hidden">
+        <div style="display:flex;gap:8px">
+          <input id="regNombre" placeholder="Nombre">
+          <input id="regSegundo" placeholder="Segundo nombre (opcional)">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="regApPat" placeholder="Apellido paterno">
+          <input id="regApMat" placeholder="Apellido materno">
+        </div>
+        <input id="regEmail" style="margin-top:8px" placeholder="Correo electrónico">
+        <input id="regPassword" style="margin-top:8px" type="password" placeholder="Contraseña">
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+          <label>Tipo:</label>
+          <select id="regRole">
+            <option value="alumno">Alumno</option>
+            <option value="profesor">Profesor</option>
+          </select>
+          <div id="alumnoFields" style="flex:1;display:flex;gap:8px">
+            <input id="regGrado" placeholder="Grado">
+            <input id="regGrupo" placeholder="Grupo">
+          </div>
+          <div id="profFields" class="hidden" style="flex:1">
+            <input id="regCedula" placeholder="Cédula profesional">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+          <button class="nav-btn" onclick="showLogin()">Volver a iniciar</button>
+          <button class="btn" onclick="doRegister()">Registrar</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+/* ---------- CONFIG ---------- */
+const API = ""; // si sirves en la misma carpeta, déjalo vacío
+const endpoints = {
+  plants: API + "get_plants.php",
+  login: API + "login.php",
+  register: API + "register.php",
+  whoami: API + "whoami.php",
+  saveLog: API + "save_log.php",
+  getLogs: API + "get_logs.php",
+  addMaint: API + "add_maintenance.php",
+  getMaint: API + "get_maintenance.php"
+};
+
+/* ---------- HELPERS ---------- */
+const $ = id => document.getElementById(id);
+function toggleDropdown(id){ document.getElementById(id).classList.toggle('open') }
+function openAuth(){ $('authModal').classList.remove('hidden'); $('authModal').setAttribute('aria-hidden','false') }
+function closeAuth(){ $('authModal').classList.add('hidden'); $('authModal').setAttribute('aria-hidden','true') }
+function showRegister(){ $('loginView').classList.add('hidden'); $('registerView').classList.remove('hidden'); $('modalTitle').textContent='Registro' }
+function showLogin(){ $('registerView').classList.add('hidden'); $('loginView').classList.remove('hidden'); $('modalTitle').textContent='Iniciar sesión' }
+$('regRole')?.addEventListener('change', e=> {
+  if(e.target.value==='alumno'){ $('alumnoFields').classList.remove('hidden'); $('profFields').classList.add('hidden') }
+  else { $('alumnoFields').classList.add('hidden'); $('profFields').classList.remove('hidden') }
+});
+function setSession(user){
+  // actualizar UI según user {email,nombre,tipo}
+  $('profileName').textContent = user.nombre || user.email;
+  $('profileRole').textContent = user.tipo || 'usuario';
+  $('avatarTxt').textContent = (user.nombre?user.nombre.charAt(0).toUpperCase():'U');
+  // volver a cargar listas del usuario
+  loadMaintenance(); loadLogs();
+}
+
+/* ---------- PLANTS: carga desde servidor o usa default ---------- */
+let plantsData = [];
+async function loadPlants(){
+  try{
+    const r = await fetch(endpoints.plants);
+    if(!r.ok) throw new Error('no plants');
+    plantsData = await r.json();
+  }catch(e){
+    plantsData = defaultPlants();
+  }
+  renderPlants();
+}
+function renderPlants(){
+  // menu
+  const menu = $('plantsMenu'); menu.innerHTML = '';
+  plantsData.forEach(p=>{
+    const div = document.createElement('div'); div.className='menu-item'; div.textContent = p.name;
+    div.onclick = ()=>{ showPlant(p.id); toggleDropdown('plantsDropdown'); };
+    menu.appendChild(div);
+  });
+  // categories
+  const cats = new Set();
+  plantsData.forEach(p=> (p.category||[]).forEach(c=>cats.add(c)) );
+  const catMenu = $('categoriesMenu'); catMenu.innerHTML='';
+  Array.from(cats).forEach(c=>{
+    const d = document.createElement('div'); d.className='menu-item'; d.textContent=c;
+    d.onclick = ()=>{ filterByCategory(c); toggleDropdown('categoriesDropdown'); };
+    catMenu.appendChild(d);
+  });
+  // containers (hardcoded)
+  const contMenu = $('containersMenu'); contMenu.innerHTML='';
+  const containers = [
+    {id:'organico',title:'Orgánico',img:'imagenes/organico.jpg',info:'Residuos biodegradables: cáscaras, restos vegetales.'},
+    {id:'inorganico',title:'Inorgánico',img:'imagenes/inorganico.jpg',info:'Plásticos, metales, vidrio (no compostables).'},
+    {id:'pet',title:'PET',img:'imagenes/pet.jpg',info:'Botellas PET recicladas: revisar drenaje.'},
+    {id:'vidrio',title:'Vidrio',img:'imagenes/vidrio.jpg',info:'Botellas y frascos; no romper.'}
+  ];
+  containers.forEach(c=>{
+    const div = document.createElement('div'); div.className='menu-item'; div.textContent=c.title;
+    div.onclick = ()=>{ showContainer(c); toggleDropdown('containersDropdown'); };
+    contMenu.appendChild(div);
+  });
+
+  // fill selects
+  const sidebar = $('sidebarPlants'); sidebar.innerHTML = '<option value="">-- tus plantas --</option>';
+  const logSel = $('logPlant'); logSel.innerHTML = '<option value="">-- elegir planta --</option>';
+  plantsData.forEach(p=>{
+    const o = document.createElement('option'); o.value=p.id; o.textContent=p.name; sidebar.appendChild(o);
+    const o2 = o.cloneNode(true); logSel.appendChild(o2);
+  });
+}
+
+/* default plants fallback (if servidor no disponible) */
+function defaultPlants(){
+  return [
+    {id:'albahaca',name:'Albahaca',desc:'Planta aromática usada en cocina y remedios.',properties:['Digestiva','Antiespasmódica'],care:['Riego moderado','Luz indirecta'],category:['Aromática','Digestiva'],img:'imagenes/albahaca.jpg'},
+    {id:'bugambilia',name:'Bugambilia',desc:'Trepadora ornamental con brácteas coloridas.',properties:['Ornamental'],care:['Sol directo'],category:['Ornamental'],img:'imagenes/bugambilia.jpg'},
+    {id:'geranio',name:'Geranio',desc:'Planta con flores fragantes y usos variados.',properties:['Antiséptico'],care:['Sol parcial'],category:['Antiséptica'],img:'imagenes/geranio.jpg'},
+    {id:'rosa',name:'Rosa de Castilla',desc:'Rosa con usos medicinales y ornamentales.',properties:['Astringente'],care:['Luz abundante'],category:['Aromática'],img:'imagenes/rosa.jpg'},
+    {id:'manzanilla',name:'Manzanilla',desc:'Infusión calmante; ayuda en la digestión y el sueño.',properties:['Calmante'],care:['Sol parcial'],category:['Calmante'],img:'imagenes/manzanilla.jpg'},
+    {id:'hierbabuena',name:'Hierbabuena',desc:'Usada en infusiones para digestión; aroma fresco.',properties:['Digestiva'],care:['Riego frecuente'],category:['Digestiva'],img:'imagenes/hierbabuena.jpg'},
+    {id:'menta',name:'Menta',desc:'Aroma intenso; para molestias digestivas.',properties:['Digestiva'],care:['Riego moderado'],category:['Digestiva'],img:'imagenes/menta.jpg'},
+    {id:'citronela',name:'Citronela',desc:'Repelente natural de insectos.',properties:['Repelente'],care:['Sol directo'],category:['Repelente'],img:'imagenes/citronela.jpg'},
+    {id:'vaporub',name:'Vaporub (eucalipto)',desc:'Eucalipto para vapores respiratorios.',properties:['Descongestionante'],care:['Luz directa'],category:['Respiratoria'],img:'imagenes/eucalipto.jpg'},
+    {id:'lavanda',name:'Lavanda',desc:'Aroma relajante, útil para sueño.',properties:['Calmante'],care:['Sol directo'],category:['Calmante'],img:'imagenes/lavanda.jpg'},
+    {id:'lengua',name:'Lengua de suegra',desc:'Planta resistente y purificadora de ambientes.',properties:['Resistente'],care:['Poca agua'],category:['Purificadora'],img:'imagenes/lengua.jpg'},
+    {id:'sabila',name:'Sábila (Aloe vera)',desc:'Gel para heridas y quemaduras.',properties:['Cicatrizante'],care:['Poca agua'],category:['Curativa'],img:'imagenes/sabila.jpg'},
+    {id:'romero',name:'Romero',desc:'Aromática, favorece memoria y digestión.',properties:['Antioxidante'],care:['Sol directo'],category:['Aromática'],img:'imagenes/romero.jpg'},
+    {id:'eucalipto',name:'Eucalipto',desc:'Hojas usadas en infusión y vapores.',properties:['Descongestionante'],care:['Sol directo'],category:['Respiratoria'],img:'imagenes/eucalipto2.jpg'}
+  ];
+}
+
+/* ---------- SHOW / FILTER ---------- */
+function showPlant(id){
+  const p = plantsData.find(x=>x.id===id) || defaultPlants().find(x=>x.id===id);
+  if(!p){ alert('Planta no encontrada'); return; }
+  $('plantTitle').textContent = p.name;
+  $('plantImage').style.backgroundImage = (p.img?`url('${p.img}')`:`url('https://source.unsplash.com/800x600/?${encodeURIComponent(p.name)}')`);
+  $('plantDescription').innerHTML = `<strong>Descripción</strong><p>${p.desc || p.description}</p>`;
+  $('plantProperties').innerHTML = `<strong>Propiedades</strong><ul>${(p.properties||[]).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  $('plantCare').innerHTML = `<strong>Cuidados</strong><ul>${(p.care||[]).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+}
+
+function filterByCategory(cat){
+  const filtered = plantsData.filter(p=> (p.category||[]).includes(cat) );
+  if(filtered.length===0) return alert('No hay plantas en esa categoría');
+  // mostrar primer resultado
+  showPlant(filtered[0].id);
+}
+
+/* ---------- CONTAINERS ---------- */
+function showContainer(c){
+  // muestra en mainCard como pantalla individual
+  $('mainCard').innerHTML = `<div class="card"><h2>${c.title}</h2><div style="display:flex;gap:12px"><img src="${c.img}" style="width:240px;border-radius:10px"/><div><p>${c.info}</p></div></div></div>`;
+}
+
+/* ---------- AUTH (fetch a PHP) ---------- */
+async function doRegister(){
+  const form = new FormData();
+  form.append('nombre', $('regNombre').value);
+  form.append('segundo', $('regSegundo').value);
+  form.append('apPat', $('regApPat').value);
+  form.append('apMat', $('regApMat').value);
+  form.append('email', $('regEmail').value);
+  form.append('password', $('regPassword').value);
+  form.append('role', $('regRole').value);
+  form.append('grado', $('regGrado').value || '');
+  form.append('grupo', $('regGrupo').value || '');
+  form.append('cedula', $('regCedula').value || '');
+
+  const resp = await fetch(endpoints.register, { method:'POST', body:form });
+  const txt = await resp.text();
+  try{
+    const j = JSON.parse(txt);
+    if(j.status === 'OK'){ alert('Registro exitoso'); closeAuth(); updateProfile(); }
+    else alert('Error registro: ' + (j.error||txt));
+  }catch(e){
+    alert('Respuesta del servidor inválida: ' + txt);
+  }
+}
+
+async function doLogin(){
+  const form = new FormData();
+  form.append('email', $('loginEmail').value);
+  form.append('password', $('loginPassword').value);
+
+  const resp = await fetch(endpoints.login, { method:'POST', body:form, credentials:'include' });
+  const txt = await resp.text();
+  try{
+    const j = JSON.parse(txt);
+    if(j.status === 'OK'){
+      alert('Inicio correcto');
+      closeAuth();
+      updateProfile();
+    } else {
+      alert('Credenciales incorrectas');
+    }
+  }catch(e){
+    alert('Server error: ' + txt);
+  }
+}
+
+async function updateProfile(){
+  try{
+    const r = await fetch(endpoints.whoami, { credentials:'include' });
+    if(!r.ok) throw new Error();
+    const user = await r.json();
+    setSession(user);
+  }catch(e){
+    // sin sesión
+    $('profileName').textContent='Invitado';
+    $('profileRole').textContent='Sin sesión';
+    $('avatarTxt').textContent='U';
+  }
+}
+
+/* ---------- MAINTENANCE & LOGS ---------- */
+async function addToMaintenance(){
+  const plant = $('sidebarPlants').value;
+  if(!plant) return alert('Selecciona planta');
+  const form = new FormData(); form.append('plant', plant);
+  const r = await fetch(endpoints.addMaint, { method:'POST', body:form, credentials:'include' });
+  const txt = await r.text();
+  if(txt.trim()==='OK'){ alert('Agregado a mantenimiento'); loadMaintenance(); } else alert('Error: '+txt);
+}
+async function loadMaintenance(){
+  const r = await fetch(endpoints.getMaint, { credentials:'include' });
+  if(!r.ok){ $('maintenanceList').innerHTML='<div class="small">No hay datos</div>'; return; }
+  const arr = await r.json();
+  $('maintenanceList').innerHTML = arr.map(m=>`<div style="padding:8px;margin-bottom:8px;background:#fff;border-radius:8px"><strong>${m.name||m.plant_id}</strong><div class="small">${m.created_at}</div></div>`).join('');
+}
+
+async function saveLog(){
+  const plant = $('logPlant').value; if(!plant) return alert('Elige planta');
+  const actions = Array.from(document.querySelectorAll('#mainCard input[type=checkbox]')).filter(i=>i.checked).map(i=>i.value);
+  const form = new FormData(); form.append('plant', plant); form.append('actions', JSON.stringify(actions));
+  const r = await fetch(endpoints.saveLog, { method:'POST', body:form, credentials:'include' });
+  const txt = await r.text();
+  if(txt.trim()==='OK'){ alert('Guardado'); loadLogs(); } else alert('Error: ' + txt);
+}
+async function loadLogs(){
+  const r = await fetch(endpoints.getLogs, { credentials:'include' });
+  if(!r.ok){ $('bitacora').innerHTML='<div class="small">No hay registros</div>'; return; }
+  const arr = await r.json();
+  $('bitacora').innerHTML = arr.map(l=>`<div style="padding:8px;margin-bottom:8px;background:#fff;border-radius:8px"><strong>${l.plant_name||l.plant_id}</strong><div class="small">${new Date(l.created_at).toLocaleString()}</div><div>${l.actions}</div></div>`).join('');
+}
+
+/* helpers */
+function clearChecklist(){ document.querySelectorAll('#mainCard input[type=checkbox]').forEach(i=>i.checked=false); }
+/* ---------- RECIPES ---------- */
+function showRecipe(type){
+  const content = $('recipeContent');
+
+  const recipes = {
+    jabon: {
+      title: "🧼 Jabón artesanal de hierbas",
+      ingredients: [
+        "500g base de glicerina",
+        "2 cucharadas de hierba seca (lavanda, romero o manzanilla)",
+        "10 gotas de aceite esencial",
+        "Molde para jabón"
+      ],
+      steps: [
+        "Derretir la glicerina a baño maría.",
+        "Agregar las hierbas y mezclar.",
+        "Añadir aceite esencial.",
+        "Verter en moldes y dejar enfriar 2-3 horas."
+      ]
+    },
+    infusion: {
+      title: "🍵 Infusión herbal",
+      ingredients: [
+        "1 cucharada de hierba seca (manzanilla, hierbabuena o menta)",
+        "1 taza de agua caliente"
+      ],
+      steps: [
+        "Hervir el agua.",
+        "Agregar la hierba en una taza.",
+        "Verter el agua caliente.",
+        "Tapar y reposar 5-10 minutos.",
+        "Colar y servir."
+      ]
+    },
+    te: {
+      title: "🌿 Té medicinal",
+      ingredients: [
+        "1 cucharada de hojas frescas o secas",
+        "1 taza de agua",
+        "Miel opcional"
+      ],
+      steps: [
+        "Hervir el agua.",
+        "Agregar las hojas.",
+        "Cocinar a fuego bajo 5 minutos.",
+        "Colar y agregar miel si se desea."
+      ]
+    }
+  };
+
+  const r = recipes[type];
+
+  content.innerHTML = `
+    <h4>${r.title}</h4>
+    <strong>Ingredientes:</strong>
+    <ul>${r.ingredients.map(i=>`<li>${i}</li>`).join('')}</ul>
+    <strong>Pasos:</strong>
+    <ol>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  `;
+}
+/* ---------- INIT ---------- */
+(async function init(){
+  await loadPlants();
+  await updateProfile();
+  await loadMaintenance();
+  await loadLogs();
+})();
+</script>
+</body>
+</html>
